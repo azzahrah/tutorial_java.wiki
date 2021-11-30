@@ -1,0 +1,1 @@
+[Sumber Artikel](https://howtodoinjava.com/gson/gson-parse-json-array/)
