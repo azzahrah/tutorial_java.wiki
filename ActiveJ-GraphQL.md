@@ -72,3 +72,58 @@ public class HelloWorldGraphQL extends HttpServerLauncher {
 
 }
 ```
+COntoh kedua
+```
+package io.activej.graphql;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import graphql.ExecutionInput;
+import graphql.ExecutionResult;
+import graphql.GraphQL;
+import io.activej.http.*;
+import io.activej.inject.annotation.Provides;
+import io.activej.promise.Promisable;
+import io.activej.promise.Promise;
+import org.jetbrains.annotations.NotNull;
+
+import static java.nio.charset.StandardCharsets.UTF_8;
+
+public class GraphQLServlet implements AsyncServlet {
+    private final AsyncServlet servlet;
+
+    public GraphQLServlet(Gson gson, GraphQL graphQL) {
+        this.servlet = createServlet(gson, graphQL);
+    }
+
+    AsyncServlet createServlet(Gson gson, GraphQL graphQL) {
+        return RoutingServlet.create()
+                .map(HttpMethod.GET, "/*", request -> {
+                    String query = request.getQueryParameter("query");
+
+                    return processQuery(graphQL, gson, query);
+                })
+                .map(HttpMethod.POST, "/*", request -> request.loadBody().then(body -> {
+                    String bodyString = body.getString(UTF_8);
+                    JsonObject jsonObject = gson.fromJson(bodyString, JsonObject.class);
+                    String query = jsonObject.get("query").getAsString();
+
+                    return processQuery(graphQL, gson, query);
+                }));
+    }
+
+    private static Promise<HttpResponse> processQuery(GraphQL graphQL, Gson gson, String query) {
+        ExecutionInput executionInput = ExecutionInput.newExecutionInput().query(query).build();
+
+        return Promise.ofCompletionStage(graphQL.executeAsync(executionInput))
+                .map(ExecutionResult::toSpecification)
+                .map(result -> HttpResponse.ok200()
+                        .withJson(gson.toJson(result)));
+    }
+
+    @Override
+    public @NotNull Promisable<HttpResponse> serve(@NotNull HttpRequest request) throws Exception {
+        return servlet.serve(request);
+    }
+}
+```
