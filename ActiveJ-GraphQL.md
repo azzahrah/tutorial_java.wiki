@@ -1,3 +1,7 @@
+Studi kasus
+```
+https://github.com/activej/activej/issues/135
+```
 ```
 package io.activej.graphql;
 
